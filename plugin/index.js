@@ -277,6 +277,27 @@ function weekKeyOf(d) {
   return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
 }
 
+/** 当前周（周一）的 key */
+const currentWeekKey = () => weekKeyOf(new Date(`${todayKey()}T00:00:00`));
+
+/** 外部传来的周 key：只认周一；认不出就回本周 */
+function normalizeWeekKey(k) {
+  const s = String(k || "").trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return currentWeekKey();
+  const d = new Date(`${s}T00:00:00`);
+  if (Number.isNaN(d.getTime())) return currentWeekKey();
+  return weekKeyOf(d);
+}
+
+/** 「11/17 – 11/23」 */
+function weekRangeLabel(k) {
+  const base = new Date(`${normalizeWeekKey(k)}T00:00:00`);
+  const end = new Date(base);
+  end.setDate(end.getDate() + 6);
+  const md = (d) => `${d.getMonth() + 1}/${d.getDate()}`;
+  return `${md(base)} – ${md(end)}`;
+}
+
 /** Inbox 条目 → 那天待办 的同步 */
 function clearInboxTodo(inboxId) {
   for (const key of Object.keys(db.days)) {
@@ -420,8 +441,8 @@ function computeStats() {
 }
 
 /** 本周统计：给「这周你做了多少」用，四类都有分母 */
-function weekStats() {
-  const wk = weekKeyOf(new Date(`${todayKey()}T00:00:00`));
+function weekStats(key) {
+  const wk = normalizeWeekKey(key);
   const base = new Date(`${wk}T00:00:00`);
   const out = {
     planDone: 0, planTotal: 0,
@@ -449,7 +470,7 @@ function weekStats() {
     out.sessions += sess.length;
     if (plan.some((p) => p.done) || todos.some((t) => t.done) || sess.length) out.activeDays++;
   }
-  const w = getWeek();
+  const w = getWeek(wk);
   out.fromGoal = w.inbox.filter((g) => g.fromStep).length;
   out.fromGoalDone = w.inbox.filter((g) => g.fromStep && g.done).length;
   out.manual = w.inbox.filter((g) => !g.fromStep).length;
@@ -463,21 +484,22 @@ function weekStats() {
 }
 
 /** 本周七天的看板：日历要用 */
-function weekBoard() {
-  const wk = weekKeyOf(new Date(`${todayKey()}T00:00:00`));
+function weekBoard(key) {
+  const wk = normalizeWeekKey(key);
   const base = new Date(`${wk}T00:00:00`);
+  const today = todayKey();
   const out = [];
   for (let i = 0; i < 7; i++) {
     const d = new Date(base);
     d.setDate(d.getDate() + i);
-    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    const day = db.days[key];
+    const dateKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const day = db.days[dateKey];
     const todos = (day && Array.isArray(day.todos) ? day.todos : []).map((t) => ({ id: t.id, text: t.text, done: !!t.done }));
     const plan = day && Array.isArray(day.plan) ? day.plan : [];
     out.push({
-      date: key,
-      today: key === todayKey(),
-      past: key < todayKey(),
+      date: dateKey,
+      today: dateKey === today,
+      past: dateKey < today,
       todos,
       planDone: plan.filter((p) => p.done).length,
       planTotal: plan.length,
@@ -486,8 +508,8 @@ function weekBoard() {
   return out;
 }
 
-function getWeek() {
-  const k = weekKeyOf(new Date(`${todayKey()}T00:00:00`));
+function getWeek(key) {
+  const k = normalizeWeekKey(key);
   if (!db.weeks[k]) {
     db.weeks[k] = { key: k, inbox: [], notes: [], comment: null, recommend: null };
     persist();
@@ -647,14 +669,27 @@ function statsFor(date) {
   };
 }
 
-const publicState = (date) => ({
+const publicState = (date, weekKey) => {
+  const wk = normalizeWeekKey(weekKey);
+  const cur = currentWeekKey();
+  const base = new Date(`${wk}T00:00:00`);
+  const prev = new Date(base);
+  prev.setDate(prev.getDate() - 7);
+  const next = new Date(base);
+  next.setDate(next.getDate() + 7);
+  return {
   rev: db.rev,
   profile: db.profile,
   season: db.season,
   day: { ...getDay(date), watching: computeWatching(date) },
-  week: getWeek(),
-  weekBoard: weekBoard(),
-  weekStats: weekStats(),
+  week: getWeek(wk),
+  weekKey: wk,
+  weekBoard: weekBoard(wk),
+  weekStats: weekStats(wk),
+  weekIsCurrent: wk === cur,
+  weekLabel: weekRangeLabel(wk),
+  weekPrev: ymdOf(prev),
+  weekNext: ymdOf(next),
   readlater: db.readlater.slice(0, 40),
   weather: db.weather,
   location: db.profile.location,
@@ -663,7 +698,8 @@ const publicState = (date) => ({
   theme: db.profile.theme || "paper",
   demo: !!(db.demo || db.profile.demo),
   span: statsFor(date),
-});
+  };
+};
 
 /* ---------------- 操作 ---------------- */
 
@@ -699,7 +735,7 @@ function applyOp(op, payload, date) {
       const id = String(payload.id || "");
       const index = Number(payload.index);
       if (!key || !id || !Number.isInteger(index) || index < 0) return false;
-      const arr = listByKey(key);
+      const arr = listByKey(key, payload.weekKey);
       if (!Array.isArray(arr)) return false;
       const from = arr.findIndex((x) => x && x.id === id);
       if (from < 0) return false;
@@ -721,14 +757,14 @@ function applyOp(op, payload, date) {
       dst.todos.push({ ...item, movedAt: new Date().toISOString() });
       // 若它来自 Inbox，那 Inbox 条目的日期也跟着走
       if (item.fromInbox) {
-        const g = (getWeek().inbox || []).find((x) => x.id === item.fromInbox);
+        const g = (getWeek(weekKeyOf(new Date(`${from}T00:00:00`))).inbox || []).find((x) => x.id === item.fromInbox);
         if (g) g.date = to;
       }
       return true;
     }
     /** 把一张便签放到某天（那天的待办里出现它，便签本身留着） */
     case "noteToDay": {
-      const n = getWeek().notes.find((x) => x.id === payload.id);
+      const n = getWeek(payload.weekKey).notes.find((x) => x.id === payload.id);
       if (!n) return false;
       const date = /^\d{4}-\d{2}-\d{2}$/.test(String(payload.date || "")) ? String(payload.date) : null;
       if (!date) return false;
@@ -1061,14 +1097,14 @@ function applyOp(op, payload, date) {
       return true;
     }
     case "inboxAdd": {
-      const w = getWeek();
+      const w = getWeek(payload.weekKey);
       const text = String(payload.text ?? "").trim().slice(0, 200);
       if (!text) return false;
       w.inbox.unshift({ id: `g${Date.now()}`, text, done: false, date: null, at: new Date().toISOString() });
       return true;
     }
     case "inboxEdit": {
-      const g = getWeek().inbox.find((x) => x.id === payload.id);
+      const g = getWeek(payload.weekKey).inbox.find((x) => x.id === payload.id);
       if (!g) return false;
       const text = String(payload.text ?? "").trim().slice(0, 200);
       if (!text) return false;
@@ -1077,7 +1113,7 @@ function applyOp(op, payload, date) {
       return true;
     }
     case "inboxToggle": {
-      const g = getWeek().inbox.find((x) => x.id === payload.id);
+      const g = getWeek(payload.weekKey).inbox.find((x) => x.id === payload.id);
       if (!g) return false;
       g.done = !!payload.done;
       g.doneAt = g.done ? new Date().toISOString() : null;
@@ -1085,7 +1121,7 @@ function applyOp(op, payload, date) {
       return true;
     }
     case "inboxRemove": {
-      const w = getWeek();
+      const w = getWeek(payload.weekKey);
       const n = w.inbox.length;
       clearInboxTodo(payload.id);
       w.inbox = w.inbox.filter((x) => x.id !== payload.id);
@@ -1093,7 +1129,7 @@ function applyOp(op, payload, date) {
     }
     /** 把 Inbox 一条安排到某天（null = 收回，不排） */
     case "inboxDate": {
-      const g = getWeek().inbox.find((x) => x.id === payload.id);
+      const g = getWeek(payload.weekKey).inbox.find((x) => x.id === payload.id);
       if (!g) return false;
       clearInboxTodo(g.id);
       const date = /^\d{4}-\d{2}-\d{2}$/.test(String(payload.date || "")) ? String(payload.date) : null;
@@ -1103,7 +1139,7 @@ function applyOp(op, payload, date) {
     }
     /** 把一条推荐安排到某天：那天就出现（和日历/今天同一份数据） */
     case "recommendToDay": {
-      const w = getWeek();
+      const w = getWeek(payload.weekKey);
       const rec = w.recommend;
       if (!rec || !Array.isArray(rec.items)) return false;
       const it = rec.items.find((x) => x.id === payload.recId);
@@ -1196,11 +1232,13 @@ function applyOp(op, payload, date) {
     }
 
     case "recommendWeek": {
+      // 推荐只对「本周」生成：拿天气、目标、这周的状态才说得通
+      if (payload.weekKey && normalizeWeekKey(payload.weekKey) !== currentWeekKey()) return false;
       queueMicrotask(() => recommendWeek());
       return true;
     }
     case "noteAdd": {
-      const w = getWeek();
+      const w = getWeek(payload.weekKey);
       w.notes.unshift({
         id: `n${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
         text: String(payload.text ?? "").slice(0, 400),
@@ -1210,19 +1248,19 @@ function applyOp(op, payload, date) {
       return true;
     }
     case "noteEdit": {
-      const n = getWeek().notes.find((x) => x.id === payload.id);
+      const n = getWeek(payload.weekKey).notes.find((x) => x.id === payload.id);
       if (!n) return false;
       n.text = String(payload.text ?? "").slice(0, 400);
       return true;
     }
     case "noteColor": {
-      const n = getWeek().notes.find((x) => x.id === payload.id);
+      const n = getWeek(payload.weekKey).notes.find((x) => x.id === payload.id);
       if (!n) return false;
       n.color = String(payload.color ?? "paper").slice(0, 12);
       return true;
     }
     case "noteRemove": {
-      const w = getWeek();
+      const w = getWeek(payload.weekKey);
       const n = w.notes.length;
       w.notes = w.notes.filter((x) => x.id !== payload.id);
       return w.notes.length !== n;
@@ -1301,10 +1339,10 @@ function collectFind(kind, id) {
   return db.profile.collect[k].find((x) => x.id === id) || null;
 }
 
-function listByKey(key) {
+function listByKey(key, weekKey) {
   let m;
-  if (key === "inbox") return getWeek().inbox;
-  if (key === "notes") return getWeek().notes;
+  if (key === "inbox") return getWeek(weekKey).inbox;
+  if (key === "notes") return getWeek(weekKey).notes;
   if (key === "readlater") return db.readlater;
   if ((m = key.match(/^todos:(\d{4}-\d{2}-\d{2})$/))) {
     const d = getDay(m[1]);
@@ -2030,7 +2068,7 @@ export function apply(ctx) {
           await ready;
           try {
             const url = new URL(req.url, "http://localhost");
-            json(res, 200, publicState(url.searchParams.get("date")));
+            json(res, 200, publicState(url.searchParams.get("date"), url.searchParams.get("week")));
           } catch (e) {
             json(res, 500, { error: String(e?.message || e) });
           }
@@ -2047,12 +2085,16 @@ export function apply(ctx) {
         handler: async (req, res) => {
           await ready;
           try {
-            const { opId, op, payload, date } = await readBody(req);
+            const { opId, op, payload, date, week } = await readBody(req);
             if (!opId || !op) return json(res, 400, { error: "opId and op required" });
+            // 看的是哪一周，写就落在哪一周；返回的也是那一周
+            const asked = week || (payload && payload.weekKey) || null;
+            const wk = asked ? normalizeWeekKey(asked) : null;
+            const body = wk ? { ...(payload || {}), weekKey: wk } : payload || {};
             if (db.appliedOps.some((x) => x.opId === opId)) {
-              return json(res, 200, { ok: true, deduped: true, state: publicState(date) });
+              return json(res, 200, { ok: true, deduped: true, state: publicState(date, wk) });
             }
-            const applied = applyOp(op, payload || {}, date);
+            const applied = applyOp(op, body, date);
             if (applied === "UNKNOWN_OP") return json(res, 404, { error: `unknown op: ${op}` });
             if (!applied) return json(res, 400, { error: `op 没生效：${op}（参数可能不合法，或目标不存在）` });
             db.appliedOps.push({ opId, op, at: new Date().toISOString() });
@@ -2060,7 +2102,7 @@ export function apply(ctx) {
             if (db.appliedOps.length > 300) db.appliedOps = db.appliedOps.slice(-300);
             db.rev += 1;
             await persist();
-            json(res, 200, { ok: true, state: publicState(date) });
+            json(res, 200, { ok: true, state: publicState(date, wk) });
           } catch (e) {
             json(res, 400, { error: String(e?.message || e) });
           }

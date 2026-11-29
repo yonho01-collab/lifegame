@@ -26,18 +26,22 @@ window.__ModuleLoader__.load({
     };
     const newId = () => globalThis.crypto?.randomUUID?.() || `op-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 
-    async function fetchState() {
-      const r = await fetch(`${API}state?date=${todayStr()}`, { credentials: "same-origin", cache: "no-store" });
+    async function fetchState(weekKey) {
+      const q = new URLSearchParams({ date: todayStr() });
+      if (weekKey) q.set("week", weekKey);
+      const r = await fetch(`${API}state?${q}`, { credentials: "same-origin", cache: "no-store" });
       if (!r.ok) throw new Error(`state ${r.status}`);
       return r.json();
     }
 
-    async function sendOp(op, payload) {
+    async function sendOp(op, payload, week) {
+      const body = { opId: newId(), op, payload, date: todayStr() };
+      if (week) body.week = week;
       const r = await fetch(`${API}op`, {
         method: "POST",
         credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ opId: newId(), op, payload, date: todayStr() }),
+        body: JSON.stringify(body),
       });
       if (!r.ok) {
         let detail = "";
@@ -228,6 +232,14 @@ window.__ModuleLoader__.load({
 .lg-alt button:hover{color:var(--lg-text)}
 
 .lg-sec{font-size:11.5px;letter-spacing:.2em;color:var(--lg-muted);margin:40px 0 6px}
+.lg-sec-row{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.lg-sec-row .lg-sec{margin-bottom:0}
+.lg-weeknav{display:inline-flex;align-items:center;gap:2px;margin-top:8px}
+.lg-weeknav-btn{width:28px;height:28px;padding:0;border:1px solid var(--lg-line);border-radius:7px;background:none;color:var(--lg-muted);font-size:16px;line-height:1;cursor:pointer;font-family:var(--lg-sans);display:inline-flex;align-items:center;justify-content:center}
+.lg-weeknav-btn:hover{color:var(--lg-text);border-color:var(--lg-text)}
+.lg-weeknav-label{min-width:140px;text-align:center;font-size:12px;color:var(--lg-text);font-variant-numeric:tabular-nums;letter-spacing:.02em;white-space:nowrap}
+.lg-weeknav-now{margin-left:8px;height:28px;padding:0 8px;border:0;background:none;color:var(--lg-accent);font-size:12px;font-family:var(--lg-sans);cursor:pointer;white-space:nowrap}
+.lg-weeknav-now:hover{text-decoration:underline}
 .lg-row{display:flex;align-items:baseline;gap:18px;padding:15px 0;border-bottom:1px solid var(--lg-line)}
 .lg-row:last-child{border-bottom:0}
 .lg-row i{font-style:normal;font-size:13px;color:var(--lg-muted);flex:0 0 54px;font-variant-numeric:tabular-nums;letter-spacing:.02em}
@@ -1347,9 +1359,10 @@ window.__ModuleLoader__.load({
       ["green", "#f1f8f2"],
     ];
 
-    function WeekView({ state, run }) {
+    function WeekView({ state, run, onWeek }) {
       const week = state.week || { inbox: [], notes: [] };
       const board = state.weekBoard || [];
+      const isCurrent = state.weekIsCurrent !== false;
       const inbox = Array.isArray(week.inbox) ? week.inbox : [];
       const notes = Array.isArray(week.notes) ? week.notes : [];
       const rec = week.recommend && Array.isArray(week.recommend.items) ? week.recommend : null;
@@ -1591,7 +1604,21 @@ window.__ModuleLoader__.load({
         h(
           "div",
           null,
-          h("p", { className: "lg-sec", style: { marginTop: 8 } }, "这一周"),
+          h(
+            "div",
+            { className: "lg-sec-row" },
+            h("p", { className: "lg-sec", style: { marginTop: 8 } }, "这一周"),
+            state.weekKey
+              ? h(
+                  "div",
+                  { className: "lg-weeknav", role: "group", "aria-label": "切换周" },
+                  h("button", { className: "lg-weeknav-btn", onClick: () => onWeek(state.weekPrev), title: "上一周", "aria-label": "上一周" }, "‹"),
+                  h("span", { className: "lg-weeknav-label" }, isCurrent ? `本周 · ${state.weekLabel}` : state.weekLabel),
+                  h("button", { className: "lg-weeknav-btn", onClick: () => onWeek(state.weekNext), title: "下一周", "aria-label": "下一周" }, "›"),
+                  isCurrent ? null : h("button", { className: "lg-weeknav-now", onClick: () => onWeek(null) }, "回本周"),
+                )
+              : null,
+          ),
           reading.length
             ? h(
                 "div",
@@ -1621,7 +1648,7 @@ window.__ModuleLoader__.load({
                 "div",
                 {
                   key: d.date,
-                  className: "lg-cal-day" + (d.today ? " today" : "") + (d.past && !d.today ? " past" : "") + (dropDay === d.date ? " drop-on" : ""),
+                  className: "lg-cal-day" + (d.today ? " today" : "") + (d.past && !d.today && isCurrent ? " past" : "") + (dropDay === d.date ? " drop-on" : ""),
                   onDragOver: (e) => {
                     e.preventDefault();
                     if (dropDay !== d.date) setDropDay(d.date);
@@ -1673,22 +1700,22 @@ window.__ModuleLoader__.load({
           h(
             "div",
             { className: "lg-card-head" },
-            h("span", null, "本周推荐"),
+            h("span", null, isCurrent ? "本周推荐" : "那一周的推荐"),
             h(
               "button",
               {
                 className: "lg-pomo",
-                style: { opacity: state.llmReady === false ? 0.45 : 1 },
-                disabled: state.llmReady === false,
-                title: state.llmReady === false ? "需要一个可用的模型才能生成推荐（在 DSH 设置里配置）" : "",
+                style: { opacity: isCurrent && state.llmReady !== false ? 1 : 0.45 },
+                disabled: !isCurrent || state.llmReady === false,
+                title: !isCurrent ? "推荐只对本周生成" : state.llmReady === false ? "需要一个可用的模型才能生成推荐（在 DSH 设置里配置）" : "",
                 onClick: () => run("recommendWeek", {}),
               },
-              rec ? "换一批" : "让它推荐",
+              !isCurrent ? "只对本周" : rec ? "换一批" : "让它推荐",
             ),
           ),
-          h("p", { className: "footnote-line", style: { margin: "0 0 14px" } }, "根据你在「我」页写的目标、书单、电影和今天的天气给的。"),
+          h("p", { className: "footnote-line", style: { margin: "0 0 14px" } }, isCurrent ? "根据你在「我」页写的目标、书单、电影和今天的天气给的。" : "推荐只对本周生成；这一周留下的，能看不能重生成。"),
           !rec || !rec.items.length
-            ? h("p", { className: "lg-empty", style: { margin: 0 } }, "还没有推荐。点右上角「让它推荐」，它会看完你的目标再给三条。")
+            ? h("p", { className: "lg-empty", style: { margin: 0 } }, isCurrent ? "还没有推荐。点右上角「让它推荐」，它会看完你的目标再给三条。" : "那一周没有留下推荐。")
             : h(
                 "ul",
                 { className: "lg-recs" },
@@ -2470,24 +2497,27 @@ window.__ModuleLoader__.load({
       const [notice, setNotice] = useState("");
       const [busy, setBusy] = useState(false);
       const [tab, setTab] = useState("today");
+      const [weekKey, setWeekKey] = useState(null);
       const [editingLoc, setEditingLoc] = useState(false);
       const [locText, setLocText] = useState("");
       const alive = useRef(true);
+      const weekReq = useRef(null);
       const wx = (state && state.weather) || null;
       const locName = (state && state.location && state.location.name) || "";
       const watching = (state && state.day && state.day.watching) || [];
 
       const load = useCallback(async () => {
+        const want = tab === "week" ? weekKey : null;
+        weekReq.current = want;
         try {
-          const s = await fetchState();
-          if (alive.current) {
-            setState(s);
-            setErr("");
-          }
+          const s = await fetchState(want);
+          if (!alive.current || weekReq.current !== want) return; // 迟到的上一周结果
+          setState(s);
+          setErr("");
         } catch (e) {
           if (alive.current) setErr(String(e.message || e));
         }
-      }, []);
+      }, [tab, weekKey]);
 
       useEffect(() => {
         alive.current = true;
@@ -2504,7 +2534,7 @@ window.__ModuleLoader__.load({
           if (busy) return null;
           setBusy(true);
           try {
-            const r = await sendOp(op, payload);
+            const r = await sendOp(op, payload, tab === "week" ? weekKey : null);
             if (r?.state) setState(r.state);
             else await load();
             setNotice("");
@@ -2519,7 +2549,7 @@ window.__ModuleLoader__.load({
             setBusy(false);
           }
         },
-        [busy, load],
+        [busy, load, tab, weekKey],
       );
 
       let body;
@@ -2530,7 +2560,7 @@ window.__ModuleLoader__.load({
           tab === "today"
             ? h(TodayView, { state, run, busy })
             : tab === "week"
-              ? h(WeekView, { state, run })
+              ? h(WeekView, { state, run, onWeek: setWeekKey })
               : h(MeView, { state, run });
       }
 
@@ -2612,8 +2642,12 @@ window.__ModuleLoader__.load({
               h(
                 "div",
                 { className: "lg-h1row" },
-                h("h1", { className: "lg-h1" }, tab === "today" ? "今天" : tab === "week" ? "本周" : "我"),
-                watching.length
+                h(
+                  "h1",
+                  { className: "lg-h1" },
+                  tab === "today" ? "今天" : tab === "week" ? (state && state.weekIsCurrent === false ? state.weekLabel : "本周") : "我",
+                ),
+                watching.length && !(tab === "week" && state && state.weekIsCurrent === false)
                   ? h(
                       "div",
                       { className: "lg-watch inline" },
