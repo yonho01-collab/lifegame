@@ -194,6 +194,34 @@ window.__ModuleLoader__.load({
 .lg-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:44px}
 @media (min-width:1000px){ .lg-grid{grid-template-columns:minmax(0,1.45fr) minmax(320px,1fr);gap:clamp(28px,3vw,64px);align-items:start} }
 @media (max-width:999px){ .lg-grid{gap:26px} }
+/* 「我」页：一条十二章的栅格，区块自带跨度，窄了自动叠成一列 */
+.lg-me{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:26px 32px;align-items:stretch}
+.lg-me > .lg-col{display:contents}
+.lg-span-5{grid-column:span 5}
+.lg-span-6{grid-column:span 6}
+.lg-span-7{grid-column:span 7}
+.lg-span-12{grid-column:span 12}
+.lg-band-head{grid-column:span 12;margin:0;padding-top:18px}
+.lg-band-head .footnote-line{margin:6px 0 0}
+.lg-traces-card .lg-traces-wrap{margin-top:2px}
+.lg-data-top{display:grid;gap:24px 40px;align-items:start}
+.lg-data-traces{width:100%;max-width:420px;margin:0 auto}
+.lg-data-stats .lg-charts{margin-bottom:0;padding-bottom:0;border-bottom:0}
+.lg-data-stats .lg-chart .bar{fill:var(--lg-surface-2)}
+.lg-traces-legend{margin:14px 0 0;font-size:11px;letter-spacing:.04em;color:var(--lg-muted)}
+
+.lg-stats-strip{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 24px;margin-top:22px;padding-top:22px;border-top:1px solid var(--lg-line)}
+@media (min-width:760px){ .lg-stats-strip{grid-template-columns:repeat(3,minmax(0,1fr))} }
+@media (min-width:1080px){
+  .lg-data-top{grid-template-columns:auto minmax(0,1fr)}
+  .lg-data-traces{margin:0}
+  .lg-stats-strip{grid-template-columns:repeat(6,minmax(0,1fr))}
+}
+@media (max-width:1040px){
+  .lg-me{grid-template-columns:minmax(0,1fr);gap:22px}
+  .lg-span-5,.lg-span-6,.lg-span-7,.lg-span-12,.lg-band-head{grid-column:span 1}
+  .lg-band-head{padding-top:10px}
+}
 
 /* 组件 */
 .lg-watch{
@@ -271,16 +299,17 @@ window.__ModuleLoader__.load({
 .lg-bars-label{display:flex;gap:6px;margin-top:8px}
 .lg-bars-label span{flex:1 1 0;text-align:center;font-size:10.5px;color:var(--lg-muted);letter-spacing:.06em}
 
-.lg-me-hero{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:26px}
+.lg-me-hero{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;margin:0}
 .lg-big.sm{font-size:34px;line-height:1.1;letter-spacing:-.02em;font-weight:400;margin:4px 0 0}
 .lg-me-hero-stats{display:flex;gap:22px;flex-wrap:wrap;padding-bottom:4px}
 .lg-me-hero-stats span{font-size:11.5px;color:var(--lg-muted);letter-spacing:.04em}
 .lg-me-hero-stats b{display:block;font-size:19px;font-weight:500;color:var(--lg-text);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
-.lg-traces-wrap{display:flex;gap:9px;align-items:flex-start}
-.lg-traces-dow{display:grid;grid-template-rows:repeat(7,26px);gap:6px;flex:0 0 auto;text-align:right}
-.lg-traces-dow span{font-size:10px;color:var(--lg-muted);line-height:26px;letter-spacing:.02em}
-.lg-traces{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,26px);grid-auto-columns:26px;gap:6px}
-.lg-months{display:grid;grid-auto-flow:column;grid-auto-columns:26px;gap:6px;margin-top:8px;margin-left:35px}
+.lg-traces-wrap{display:flex;gap:9px;align-items:stretch;min-width:0}
+.lg-traces-wrap > div{flex:1 1 auto;min-width:0}
+.lg-traces-dow{display:grid;grid-template-rows:repeat(7,1fr);gap:6px;flex:0 0 auto;text-align:right}
+.lg-traces-dow span{font-size:10px;color:var(--lg-muted);line-height:1;letter-spacing:.02em;display:flex;align-items:center;justify-content:flex-end}
+.lg-traces{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,1fr);grid-auto-columns:1fr;gap:6px;flex:1 1 auto;min-width:0}
+.lg-months{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin-top:8px;min-width:0}
 .lg-months span{font-size:10.5px;color:var(--lg-muted);letter-spacing:.04em;min-height:12px;white-space:nowrap}
 .lg-traces i{aspect-ratio:1;border-radius:3px;background:var(--lg-surface-2);display:block}
 .lg-traces i.lv1{background:var(--lg-accent-soft)}
@@ -329,21 +358,21 @@ window.__ModuleLoader__.load({
 @media (max-width:700px){ .lg-cal{grid-template-columns:repeat(2,minmax(0,1fr))} }
 .lg-fold{min-height:24px;padding:0 10px;border-radius:999px;border:1px solid var(--lg-line);background:none;color:var(--lg-muted);font-size:11.5px;font-family:var(--lg-sans);cursor:pointer}
 .lg-fold:hover{color:var(--lg-accent);border-color:var(--lg-focus)}
-.lg-charts{display:grid;grid-template-columns:1fr 1fr 152px;gap:22px;align-items:end;margin-bottom:20px;padding-bottom:18px;border-bottom:1px solid var(--lg-line)}
+.lg-charts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 152px;gap:22px;align-items:end;margin-bottom:20px;padding-bottom:18px;border-bottom:1px solid var(--lg-line)}
 .lg-chart-box{min-width:0}
 .lg-chart-k{display:block;font-size:11px;letter-spacing:.06em;color:var(--lg-muted);margin-bottom:8px}
 .lg-chart{width:100%;height:76px;display:block}
 .lg-chart .bar{fill:var(--lg-surface-3)}
 .lg-chart .bar.on{fill:var(--lg-accent)}
 .lg-rings{display:flex;gap:18px;align-self:center;justify-content:flex-end}
-.lg-ring{display:flex;flex-direction:column;align-items:center;gap:3px}
-.lg-ring .ring-wrap{position:relative;width:64px;height:64px}
-.lg-ring .ring-wrap svg{width:64px;height:64px;display:block}
-.lg-ring .ring-bg{fill:none;stroke:var(--lg-surface-3);stroke-width:5}
-.lg-ring .ring-fg{fill:none;stroke:var(--lg-accent);stroke-width:5;stroke-linecap:round;transition:stroke-dasharray .4s}
-.lg-ring b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:500;font-variant-numeric:tabular-nums;margin:0}
-.lg-ring span{font-size:11px;color:var(--lg-muted)}
-.lg-ring em{font-style:normal;font-size:10.5px;color:var(--lg-muted);font-variant-numeric:tabular-nums}
+.lg-ring-sm{display:flex;flex-direction:column;align-items:center;gap:3px}
+.lg-ring-sm .ring-wrap{position:relative;width:64px;height:64px}
+.lg-ring-sm .ring-wrap svg{width:64px;height:64px;display:block}
+.lg-ring-sm .ring-bg{fill:none;stroke:var(--lg-surface-3);stroke-width:5}
+.lg-ring-sm .ring-fg{fill:none;stroke:var(--lg-accent);stroke-width:5;stroke-linecap:round;transition:stroke-dasharray .4s}
+.lg-ring-sm b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:500;font-variant-numeric:tabular-nums;margin:0}
+.lg-ring-sm span{font-size:11px;color:var(--lg-muted)}
+.lg-ring-sm em{font-style:normal;font-size:10.5px;color:var(--lg-muted);font-variant-numeric:tabular-nums}
 .lg-drop-img{display:flex;align-items:center;gap:12px;padding:16px;border:1px dashed var(--lg-line);border-radius:var(--lg-radius);background:var(--lg-surface-2);transition:border-color .15s,background .15s}
 .lg-drop-img.over{border-color:var(--lg-accent);background:var(--lg-accent-soft)}
 .lg-drop-img.busy{opacity:.6}
@@ -472,6 +501,28 @@ window.__ModuleLoader__.load({
 .lg-toweek{flex:0 0 auto;min-height:24px;padding:0 8px;border-radius:6px;border:1px solid var(--lg-line);background:none;color:var(--lg-muted);font-size:11.5px;cursor:pointer}
 .lg-toweek:hover{color:var(--lg-accent);border-color:var(--lg-line)}
 .lg-placed{flex:0 0 auto;font-size:11.5px;color:var(--lg-accent);opacity:.8}
+.lg-quest-no{flex:0 0 auto;width:20px;font-size:11px;color:var(--lg-line);font-variant-numeric:tabular-nums;line-height:1.9;text-align:right}
+.lg-quest-t{flex:1 1 auto;min-width:0;margin:0;font-size:14.5px;line-height:1.6;white-space:pre-wrap}
+.lg-todo > li.qdone .lg-quest-t{color:var(--lg-muted);text-decoration:line-through;text-decoration-color:var(--lg-line)}
+.lg-todo > li .lg-del.quiet{opacity:.3}
+.lg-todo > li:hover .lg-del.quiet{opacity:.55}
+.lg-quests{display:grid;gap:16px}
+.lg-quests .lg-todo > li{padding:10px 0}
+.lg-quests-rail{display:flex;flex-wrap:wrap;gap:6px}
+.lg-quests-body{min-width:0}
+@media (min-width:1080px){
+  .lg-quests-body .lg-todo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:44px}
+}
+@media (max-width:760px){
+  .lg-data-stats .lg-charts{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px 22px}
+  .lg-data-stats .lg-rings{grid-column:1 / -1;justify-content:flex-start;gap:32px;align-self:start;margin-top:2px}
+}
+@media (max-width:600px){
+  .lg-todo > li{gap:10px}
+  .lg-todo > li .lg-quest-no{display:none}
+  .lg-todo > li .lg-toweek{min-height:22px;padding:0 7px;font-size:11px}
+  .lg-todo > li .lg-del{width:26px;height:26px;font-size:15px}
+}
 .lg-stat{list-style:none;margin:0;padding:0}
 .lg-stat li{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--lg-line);font-size:14px}
 .lg-stat li:last-child{border-bottom:0}
@@ -1842,6 +1893,8 @@ window.__ModuleLoader__.load({
       const [planTplText, setPlanTplText] = useState("");
       const [slotEdit, setSlotEdit] = useState(null);
       const [slotText, setSlotText] = useState("");
+      const [questGroup, setQuestGroup] = useState(null);
+      const [questDraft, setQuestDraft] = useState("");
 
 
       const byDate = {};
@@ -1864,6 +1917,24 @@ window.__ModuleLoader__.load({
         goalStepTotal += steps.length;
         goalStepDone += steps.filter((x) => x.done).length;
       }
+
+      /* 支线任务：按分组摆，做完的沉到组尾 */
+      const quests = state.profile && Array.isArray(state.profile.quests) ? state.profile.quests : [];
+      const questDone = quests.filter((q) => q.done).length;
+      const questGroups = [];
+      for (const q of quests) {
+        const gname = q.group || "其他";
+        let g = questGroups.find((x) => x.name === gname);
+        if (!g) questGroups.push((g = { name: gname, items: [] }));
+        g.items.push(q);
+      }
+      const activeQuest = questGroups.find((g) => g.name === questGroup) || questGroups[0] || null;
+      const addQuest = () => {
+        const v = questDraft.trim();
+        if (!v) return;
+        setQuestDraft("");
+        run("questAdd", { text: v, group: (activeQuest && activeQuest.name) || "其他" });
+      };
       const activityLine = (() => {
         const d = st.days || 0;
         const a = st.activeDays || 0;
@@ -1890,7 +1961,7 @@ window.__ModuleLoader__.load({
         { className: "lg-chart", viewBox: "0 0 300 62", preserveAspectRatio: "none", role: "img", "aria-label": "近 30 天完成量" },
         ...bars30.map((x, i) => {
           const w = 300 / Math.max(bars30.length, 1);
-          const hh = x.done ? Math.max(3, (x.done / maxDone) * 54) : 1.5;
+          const hh = x.done ? Math.max(3, (x.done / maxDone) * 54) : 2.5;
           return h("rect", {
             key: x.date,
             x: i * w + w * 0.18,
@@ -1909,7 +1980,7 @@ window.__ModuleLoader__.load({
         { className: "lg-chart", viewBox: "0 0 300 62", preserveAspectRatio: "none", role: "img", "aria-label": "近 14 天专注时长" },
         ...focus14.map((x, i) => {
           const w = 300 / Math.max(focus14.length, 1);
-          const hh = x.focus ? Math.max(3, (x.focus / maxFocus) * 54) : 1.5;
+          const hh = x.focus ? Math.max(3, (x.focus / maxFocus) * 54) : 2.5;
           return h("rect", {
             key: x.date,
             x: i * w + w * 0.2,
@@ -1927,7 +1998,7 @@ window.__ModuleLoader__.load({
         const p = Math.max(0, Math.min(100, pct || 0));
         return h(
           "div",
-          { className: "lg-ring", key: label },
+          { className: "lg-ring-sm", key: label },
           h(
             "div",
             { className: "ring-wrap" },
@@ -1997,7 +2068,7 @@ window.__ModuleLoader__.load({
       const startLabel = `${gridStart.getMonth() + 1}/${gridStart.getDate()}`;
       const start = startLabel;
 
-      const goalBlock = (scope, title, hint, draft, setDraft) => {
+      const goalBlock = (scope, title, hint, draft, setDraft, spanClass) => {
         const stepScope = scope;
         const list = goals[scope] || [];
         const open = list.filter((g) => !g.done);
@@ -2010,7 +2081,7 @@ window.__ModuleLoader__.load({
         };
         return h(
           "div",
-          { className: "lg-card", style: { marginBottom: 16 } },
+          { className: "lg-card" + (spanClass ? ` ${spanClass}` : "") },
           h(
             "div",
             { className: "lg-card-head" },
@@ -2115,15 +2186,15 @@ window.__ModuleLoader__.load({
 
       return h(
         "div",
-        { className: "lg-grid" },
+        { className: "lg-me" },
 
-        /* ---------- 左：这九十天 + 四字 ---------- */
+        /* ---------- 你走过的：概览 + 九十天 ---------- */
         h(
           "div",
-          null,
+          { className: "lg-col" },
           h(
             "div",
-            { className: "lg-me-hero" },
+            { className: "lg-me-hero lg-span-12" },
             h("div", null,
               h("p", { className: "lg-eyebrow-sm" }, "你走过的"),
               h("p", { className: "lg-big sm" }, `第 ${Math.max(st.days || 0, 1)} 天`),
@@ -2137,32 +2208,273 @@ window.__ModuleLoader__.load({
             ),
           ),
 
-          h("p", { className: "lg-sec", style: { marginTop: 0 } }, "九十天"),
           h(
             "div",
-            { className: "lg-traces-wrap" },
+            { className: "lg-card lg-span-12 lg-data" },
             h(
               "div",
-              { className: "lg-traces-dow" },
-              ...["一", "二", "三", "四", "五", "六", "日"].map((d, i) =>
-                h("span", { key: d }, i === 0 || i === 2 || i === 4 ? d : ""),
+              { className: "lg-card-head" },
+              h("span", null, "这段路"),
+              h(
+                "span",
+                { style: { marginLeft: "auto", display: "inline-flex", alignItems: "center", gap: 12 } },
+                h("span", { className: "lg-count-n" }, `${st.activeDays || 0} / ${st.days || 0} 天有记录 · 连续 ${st.streak || 0} 天`),
+                h(
+                  "button",
+                  { className: "lg-fold", onClick: () => setStatsOpen(!statsOpen), "aria-expanded": statsOpen },
+                  statsOpen ? "收起" : "展开",
+                ),
               ),
             ),
             h(
               "div",
-              null,
-              h("div", { className: "lg-traces" }, ...cells),
+              { className: "lg-data-top" },
               h(
                 "div",
-                { className: "lg-months" },
-                ...monthMarks.map((m, i) => h("span", { key: `m${i}` }, m)),
+                { className: "lg-data-traces" },
+                h(
+                  "div",
+                  { className: "lg-traces-wrap" },
+                  h(
+                    "div",
+                    { className: "lg-traces-dow" },
+                    ...["一", "二", "三", "四", "五", "六", "日"].map((d, i) =>
+                      h("span", { key: d }, i === 0 || i === 2 || i === 4 ? d : ""),
+                    ),
+                  ),
+                  h(
+                    "div",
+                    null,
+                    h("div", { className: "lg-traces" }, ...cells),
+                    h(
+                      "div",
+                      { className: "lg-months" },
+                      ...monthMarks.map((m, i) => h("span", { key: `m${i}` }, m)),
+                    ),
+                    h("p", { className: "lg-traces-legend" }, "一格一天 · 越深完成越多 · 空心是今天"),
+                  ),
+                ),
+              ),
+              h(
+                "div",
+                { className: "lg-data-stats" },
+                h("p", { className: "lg-why", style: { margin: statsOpen ? "0 0 20px" : "0" } }, activityLine),
+                statsOpen
+                  ? h(
+                      "div",
+                      null,
+                      h(
+                        "div",
+                        { className: "lg-charts" },
+                        h(
+                          "div",
+                          { className: "lg-chart-box" },
+                          h("span", { className: "lg-chart-k" }, "近 30 天 · 每天完成"),
+                          barsChart,
+                        ),
+                        h(
+                          "div",
+                          { className: "lg-chart-box" },
+                          h("span", { className: "lg-chart-k" }, "近 14 天 · 专注分钟"),
+                          focusChart,
+                        ),
+                        h(
+                          "div",
+                          { className: "lg-rings" },
+                          ring(Math.round(((st.planDone || 0) / (st.planTotal || 1)) * 100), "规定事项", `${st.planDone || 0}/${st.planTotal || 0}`),
+                          ring(Math.round(((st.todoDone || 0) / (st.todoTotal || 1)) * 100), "待办", `${st.todoDone || 0}/${st.todoTotal || 0}`),
+                        ),
+                      ),
+                    )
+                  : null,
+              ),
+            ),
+            h(
+              "div",
+              { className: "lg-stats-strip" },
+              statCell("连续", st.streak ? `${st.streak} 天` : "—", `最长 ${st.longestStreak || 0} 天`),
+              statCell("专注", focusTotal, `${st.sessions || 0} 段 · ${st.daysWithFocus || 0} 天有`),
+              statCell("最长一段", focusLongest, "单次"),
+              statCell("读过", `${st.readDone || 0} / ${st.readTotal || 0}`, st.readTotal ? ratio(st.readDone, st.readTotal) : "还没有存的"),
+              statCell("目标推进", `${goalStepDone} 步`, `共 ${goalStepTotal} 步`),
+              statCell("支线", `${questDone} 件`, quests.length ? `共 ${quests.length} 件` : "还没收的"),
+            ),
+          ),
+        ),
+
+        /* ---------- 右：统计 / 目标 / 支线 / 规矩 / 收藏 ---------- */
+        h(
+          "div",
+          { className: "lg-col" },
+          h(
+            "div",
+            { className: "lg-band-head" },
+            h("p", { className: "lg-eyebrow-sm" }, "你定义的远方"),
+            h(
+              "p",
+              { className: "footnote-line" },
+              "写在这里的目标，会成为「今天」安排和建议的依据——它推什么，先看你想到哪儿去。",
+            ),
+          ),
+          goalBlock("short", "短期目标", "这一阵想做成什么？比如「这两周把早睡调回来」。", draftS, setDraftS, "lg-span-6"),
+          goalBlock("long", "长期目标", "一两年后想成为什么样？比如「能自己拍一支短片」。", draftL, setDraftL, "lg-span-6"),
+
+          h(
+            "div",
+            { className: "lg-band-head" },
+            h("p", { className: "lg-eyebrow-sm" }, "主线之外"),
+            h(
+              "p",
+              { className: "footnote-line" },
+              "这些不为了连续，也不计分。想做的时候挑一条，放进今天就算开始。",
+            ),
+          ),
+          h(
+            "div",
+            { className: "lg-card lg-span-12" },
+            h(
+              "div",
+              { className: "lg-card-head" },
+              h("span", null, "支线任务"),
+              h("span", { className: "lg-count-n" }, quests.length ? `${questDone} / ${quests.length} 件` : "还没收"),
+            ),
+            h(
+              "div",
+              { className: "lg-quests" },
+              h(
+                "div",
+                { className: "lg-quests-rail" },
+                ...questGroups.map((g) => {
+                  const left = g.items.filter((x) => !x.done).length;
+                  return h(
+                    "button",
+                    {
+                      key: g.name,
+                      className: "lg-kind" + (activeQuest && activeQuest.name === g.name ? " on" : ""),
+                      onClick: () => setQuestGroup(g.name),
+                    },
+                    g.name,
+                    h("i", null, left || ""),
+                  );
+                }),
+              ),
+              h(
+                "div",
+                { className: "lg-quests-body" },
+                activeQuest && activeQuest.items.length
+                  ? h(
+                      "ul",
+                      { className: "lg-todo" },
+                      ...[...activeQuest.items.filter((x) => !x.done), ...activeQuest.items.filter((x) => x.done)].map((q) =>
+                        h(
+                          "li",
+                          { key: q.id, className: q.done ? "on qdone" : "", style: { alignItems: "flex-start" } },
+                          h(
+                            "button",
+                            { className: "lg-dot" + (q.done ? " on" : ""), onClick: () => run("questToggle", { id: q.id, done: !q.done }) },
+                            q.done ? h(Check) : null,
+                          ),
+                          q.no ? h("span", { className: "lg-quest-no" }, String(q.no).padStart(2, "0")) : null,
+                          h("p", { className: "lg-quest-t" }, q.text),
+                          q.done
+                            ? null
+                            : h("button", { className: "lg-toweek", onClick: () => run("questToToday", { id: q.id }), title: "放进今天要做" }, "放到今天"),
+                          h("button", { className: "lg-del quiet", onClick: () => run("questRemove", { id: q.id }), "aria-label": "删除" }, "×"),
+                        ),
+                      ),
+                    )
+                  : h("p", { className: "lg-empty" }, questGroups.length ? "这一组还没收任务。" : "还没有支线任务。写下第一件想做的事。"),
+                h(
+                  "div",
+                  { className: "lg-add" },
+                  h("input", {
+                    value: questDraft,
+                    placeholder: `往「${(activeQuest && activeQuest.name) || "其他"}」加一条…`,
+                    onChange: (e) => setQuestDraft(e.target.value),
+                    onKeyDown: (e) => {
+                      if (e.key !== "Enter") return;
+                      e.preventDefault();
+                      addQuest();
+                    },
+                  }),
+                  h("button", { className: "lg-add-btn", onClick: addQuest }, "加"),
+                ),
               ),
             ),
           ),
 
           h(
             "div",
-            { className: "lg-card", style: { marginTop: 26 } },
+            { className: "lg-card lg-span-5" },
+            h(
+              "div",
+              { className: "lg-card-head" },
+              h("span", null, "每天的规矩"),
+              h("span", { className: "lg-count-n" }, "改了之后，每天都这样"),
+            ),
+            h("p", { className: "footnote-line", style: { margin: "0 0 12px" } }, "「今天」页里的规定事项就是这三条。写「N 分钟」会自动改时长。"),
+            h(
+              "ul",
+              { className: "lg-todo", ...sortZone(`plan:${state.day && state.day.date ? state.day.date : todayStr()}`, run) },
+              ...(state.day && Array.isArray(state.day.plan) ? state.day.plan : []).map((p) =>
+                h(
+                  "li",
+                  { key: p.id },
+                  slotEdit === p.id
+                    ? h("input", {
+                        className: "lg-inline-in time slot",
+                        value: slotText,
+                        autoFocus: true,
+                        placeholder: "09:30",
+                        onChange: (e) => setSlotText(e.target.value),
+                        onBlur: () => {
+                          const v = slotText.trim();
+                          setSlotEdit(null);
+                          if (v) run("planTemplate", { id: p.id, slot: v });
+                        },
+                        onKeyDown: (e) => {
+                          if (e.key === "Enter") { e.preventDefault(); e.currentTarget.blur(); }
+                          if (e.key === "Escape") { e.preventDefault(); setSlotEdit(null); }
+                        },
+                      })
+                    : h(
+                        "button",
+                        {
+                          className: "lg-plan-no",
+                          onClick: () => { setSlotEdit(p.id); setSlotText(p.slot); },
+                          title: "点一下改时间",
+                        },
+                        p.slot,
+                      ),
+                  planTplEdit === p.id
+                    ? h("input", {
+                        className: "lg-inline-in",
+                        value: planTplText,
+                        autoFocus: true,
+                        onChange: (e) => setPlanTplText(e.target.value),
+                        onBlur: () => {
+                          const v = planTplText.trim();
+                          setPlanTplEdit(null);
+                          if (v) run("planTemplate", { id: p.id, title: v });
+                        },
+                        onKeyDown: (e) => {
+                          if (e.key === "Enter") { e.preventDefault(); e.currentTarget.blur(); }
+                          if (e.key === "Escape") { e.preventDefault(); setPlanTplEdit(null); }
+                        },
+                      })
+                    : h(
+                        "button",
+                        { className: "lg-inbox-t", onClick: () => { setPlanTplEdit(p.id); setPlanTplText(p.title); }, title: "点一下改，以后每天都这样" },
+                        p.title,
+                      ),
+                ),
+              ),
+            ),
+          ),
+
+          h(
+            "div",
+            { className: "lg-card lg-span-7" },
             h(
               "div",
               { className: "lg-card-head" },
@@ -2282,151 +2594,6 @@ window.__ModuleLoader__.load({
                     ),
                   ),
                 ),
-          ),
-
-        ),
-
-        /* ---------- 右：短期 / 长期目标 ---------- */
-        h(
-          "div",
-          null,
-          /* ---------- 统计 + 活跃度 ---------- */
-          h(
-            "div",
-            { className: "lg-card", style: { marginBottom: 26 } },
-            h(
-              "div",
-              { className: "lg-card-head" },
-              h("span", null, "统计"),
-              h(
-                "span",
-                { style: { marginLeft: "auto", display: "inline-flex", alignItems: "center", gap: 12 } },
-                h("span", { className: "lg-count-n" }, `${st.activeDays || 0} / ${st.days || 0} 天有记录 · 连续 ${st.streak || 0} 天`),
-                h(
-                  "button",
-                  { className: "lg-fold", onClick: () => setStatsOpen(!statsOpen), "aria-expanded": statsOpen },
-                  statsOpen ? "收起" : "展开",
-                ),
-              ),
-            ),
-            h("p", { className: "lg-why", style: { margin: statsOpen ? "0 0 18px" : "0" } }, activityLine),
-
-            statsOpen
-              ? h(
-                  "div",
-                  null,
-                  h(
-                    "div",
-                    { className: "lg-charts" },
-                    h(
-                      "div",
-                      { className: "lg-chart-box" },
-                      h("span", { className: "lg-chart-k" }, "近 30 天 · 每天完成"),
-                      barsChart,
-                    ),
-                    h(
-                      "div",
-                      { className: "lg-chart-box" },
-                      h("span", { className: "lg-chart-k" }, "近 14 天 · 专注分钟"),
-                      focusChart,
-                    ),
-                    h(
-                      "div",
-                      { className: "lg-rings" },
-                      ring(Math.round(((st.planDone || 0) / (st.planTotal || 1)) * 100), "规定事项", `${st.planDone || 0}/${st.planTotal || 0}`),
-                      ring(Math.round(((st.todoDone || 0) / (st.todoTotal || 1)) * 100), "待办", `${st.todoDone || 0}/${st.todoTotal || 0}`),
-                    ),
-                  ),
-                  h(
-                    "div",
-                    { className: "lg-stats" },
-              statCell("连续", st.streak ? `${st.streak} 天` : "—", `最长 ${st.longestStreak || 0} 天`),
-              statCell("专注", focusTotal, `${st.sessions || 0} 段 · ${st.daysWithFocus || 0} 天有`),
-              statCell("最长一段", focusLongest, "单次"),
-              statCell("读过", `${st.readDone || 0} / ${st.readTotal || 0}`, st.readTotal ? ratio(st.readDone, st.readTotal) : "还没有存的"),
-              statCell("目标推进", `${goalStepDone} 步`, `共 ${goalStepTotal} 步`),
-              statCell("活跃", `${st.activeDays || 0} / ${st.days || 0}`, `${ratio(st.activeDays, st.days)} 的天`),
-            ),
-                )
-              : null,
-          ),
-
-          h("p", { className: "lg-eyebrow-sm" }, "你定义的远方"),
-          h(
-            "p",
-            { className: "footnote-line", style: { marginTop: 8 } },
-            "写在这里的目标，会成为「今天」安排和建议的依据——它推什么，先看你想到哪儿去。",
-          ),
-          goalBlock("short", "短期目标", "这一阵想做成什么？比如「这两周把早睡调回来」。", draftS, setDraftS),
-          goalBlock("long", "长期目标", "一两年后想成为什么样？比如「能自己拍一支短片」。", draftL, setDraftL),
-
-          h(
-            "div",
-            { className: "lg-card", style: { marginTop: 16 } },
-            h(
-              "div",
-              { className: "lg-card-head" },
-              h("span", null, "每天的规矩"),
-              h("span", { className: "lg-count-n" }, "改了之后，每天都这样"),
-            ),
-            h("p", { className: "footnote-line", style: { margin: "0 0 12px" } }, "「今天」页里的规定事项就是这三条。写「N 分钟」会自动改时长。"),
-            h(
-              "ul",
-              { className: "lg-todo", ...sortZone(`plan:${state.day && state.day.date ? state.day.date : todayStr()}`, run) },
-              ...(state.day && Array.isArray(state.day.plan) ? state.day.plan : []).map((p) =>
-                h(
-                  "li",
-                  { key: p.id },
-                  slotEdit === p.id
-                    ? h("input", {
-                        className: "lg-inline-in time slot",
-                        value: slotText,
-                        autoFocus: true,
-                        placeholder: "09:30",
-                        onChange: (e) => setSlotText(e.target.value),
-                        onBlur: () => {
-                          const v = slotText.trim();
-                          setSlotEdit(null);
-                          if (v) run("planTemplate", { id: p.id, slot: v });
-                        },
-                        onKeyDown: (e) => {
-                          if (e.key === "Enter") { e.preventDefault(); e.currentTarget.blur(); }
-                          if (e.key === "Escape") { e.preventDefault(); setSlotEdit(null); }
-                        },
-                      })
-                    : h(
-                        "button",
-                        {
-                          className: "lg-plan-no",
-                          onClick: () => { setSlotEdit(p.id); setSlotText(p.slot); },
-                          title: "点一下改时间",
-                        },
-                        p.slot,
-                      ),
-                  planTplEdit === p.id
-                    ? h("input", {
-                        className: "lg-inline-in",
-                        value: planTplText,
-                        autoFocus: true,
-                        onChange: (e) => setPlanTplText(e.target.value),
-                        onBlur: () => {
-                          const v = planTplText.trim();
-                          setPlanTplEdit(null);
-                          if (v) run("planTemplate", { id: p.id, title: v });
-                        },
-                        onKeyDown: (e) => {
-                          if (e.key === "Enter") { e.preventDefault(); e.currentTarget.blur(); }
-                          if (e.key === "Escape") { e.preventDefault(); setPlanTplEdit(null); }
-                        },
-                      })
-                    : h(
-                        "button",
-                        { className: "lg-inbox-t", onClick: () => { setPlanTplEdit(p.id); setPlanTplText(p.title); }, title: "点一下改，以后每天都这样" },
-                        p.title,
-                      ),
-                ),
-              ),
-            ),
           ),
         ),
       );

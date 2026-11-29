@@ -238,8 +238,42 @@ async function load() {
   delete db.corpus;   // 语料库已废弃（内容迁移到收集仓库）
   if (!Array.isArray(db.profile.goals.short)) db.profile.goals.short = [];
   if (!Array.isArray(db.profile.goals.long)) db.profile.goals.long = [];
+  // 支线任务：主线之外那几张「清单」，一组一组收着
+  if (!Array.isArray(db.profile.quests)) db.profile.quests = [];
+  await importQuestsOnce();
   await persist();
   normalizeDays();
+}
+
+/**
+ * 一次性导入支线任务：数据目录里放 quests.import.json（[{group,no,text}]），
+ * 启动时并进 profile.quests（按 text 去重），然后把文件改名成 .done，不会重复导入。
+ */
+async function importQuestsOnce() {
+  const file = path.join(path.dirname(dataFile), "quests.import.json");
+  if (!existsSync(file)) return;
+  try {
+    const rows = JSON.parse(await readFile(file, "utf8"));
+    if (Array.isArray(rows)) {
+      for (const r of rows) {
+        const text = String((r && r.text) || "").trim().slice(0, 160);
+        if (!text) continue;
+        if (db.profile.quests.some((q) => q.text === text)) continue;
+        const no = Number(r.no);
+        db.profile.quests.push({
+          id: `q${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          group: String(r.group || "其他").trim().slice(0, 12) || "其他",
+          no: Number.isFinite(no) && no > 0 ? Math.round(no) : null,
+          text,
+          done: false,
+          at: new Date().toISOString(),
+        });
+      }
+    }
+    await rename(file, `${file}.done`);
+  } catch {
+    /* 文件坏了就当没有 */
+  }
 }
 
 function persist() {
@@ -318,6 +352,10 @@ function syncInboxTodo(item) {
     at: new Date().toISOString(),
     fromInbox: item.id,
   });
+}
+
+function questFind(id) {
+  return (db.profile.quests || []).find((x) => x && x.id === id);
 }
 
 function findGoalStep(goalId, stepId) {
@@ -969,6 +1007,66 @@ function applyOp(op, payload, date) {
         if (db.profile.goals[scope].length !== before) return true;
       }
       return false;
+    }
+    /* ---------- 支线任务 ---------- */
+    case "questAdd": {
+      const text = String(payload.text ?? "").trim().slice(0, 160);
+      if (!text) return false;
+      const group = String(payload.group ?? "").trim().slice(0, 12) || "其他";
+      if (!Array.isArray(db.profile.quests)) db.profile.quests = [];
+      db.profile.quests.push({
+        id: `q${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        group,
+        no: null,
+        text,
+        done: false,
+        at: new Date().toISOString(),
+      });
+      return true;
+    }
+    case "questEdit": {
+      const q = questFind(payload.id);
+      if (!q) return false;
+      if (payload.text !== undefined) {
+        const text = String(payload.text).trim().slice(0, 160);
+        if (!text) return false;
+        q.text = text;
+      }
+      if (payload.group !== undefined) {
+        const group = String(payload.group).trim().slice(0, 12);
+        if (!group) return false;
+        q.group = group;
+      }
+      return true;
+    }
+    case "questToggle": {
+      const q = questFind(payload.id);
+      if (!q) return false;
+      q.done = !!payload.done;
+      q.doneAt = q.done ? new Date().toISOString() : null;
+      return true;
+    }
+    case "questRemove": {
+      const n = (db.profile.quests || []).length;
+      db.profile.quests = (db.profile.quests || []).filter((x) => x.id !== payload.id);
+      return db.profile.quests.length !== n;
+    }
+    /** 捡一条支线，放进今天要做；不双向同步，完成在支线那边勾 */
+    case "questToToday": {
+      const q = questFind(payload.id);
+      if (!q) return false;
+      const d = getDay(todayKey());
+      if (!Array.isArray(d.todos)) d.todos = [];
+      if (!d.todos.some((t) => t.fromQuest === q.id)) {
+        d.todos.push({
+          id: `t${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          text: q.text,
+          done: false,
+          at: new Date().toISOString(),
+          fromQuest: q.id,
+        });
+      }
+      return true;
     }
     case "inspirationRotate": {
       queueMicrotask(() => rotateInspiration());
@@ -2498,6 +2596,79 @@ export function apply(ctx) {
     "lifegame: tool goals",
   );
 
+  ctx.effect(
+    () =>
+      ctx.tools.register({
+        name: "lifegame_quest",
+        description:
+          "用户的支线任务（「我」页里那一组组要自己挑着做的清单，比如健康 8 件、金钱 7 件、冒险 6 件）。问「支线做到哪了」「今天挑一条支线」时先 list。action=list 只读（可按 group 过滤）；action=add 需要 text（可带 group，默认「其他」）；action=done 需要 id（或不传 id、只传 text 关键词）；action=remove 需要 id。",
+        parameters: {
+          type: "object",
+          additionalProperties: false,
+          properties: {
+            action: { type: "string", enum: ["list", "add", "done", "remove"] },
+            group: { type: "string", description: "add 时归到哪一组，如「健康」" },
+            text: { type: "string" },
+            id: { type: "string" },
+          },
+          required: ["action"],
+        },
+        output: {
+          schema: { type: "object", additionalProperties: true },
+          render: (_args, value) => [{ type: "text", text: value.text }],
+        },
+        async execute(args) {
+          await ready;
+          if (!Array.isArray(db.profile.quests)) db.profile.quests = [];
+          const a = args && args.action;
+          const list = db.profile.quests;
+          if (a === "add") {
+            const text = String((args && args.text) || "").trim().slice(0, 160);
+            if (!text) return { text: "要加哪一条支线？" };
+            const group = String((args && args.group) || "其他").trim().slice(0, 12) || "其他";
+            list.push({
+              id: `q${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+              group,
+              no: null,
+              text,
+              done: false,
+              at: new Date().toISOString(),
+            });
+            db.rev += 1;
+            await persist();
+          } else if (a === "done") {
+            let q = args.id ? list.find((x) => x.id === args.id) : null;
+            if (!q && args.text) q = list.find((x) => !x.done && x.text.includes(String(args.text)));
+            if (q) {
+              q.done = true;
+              q.doneAt = new Date().toISOString();
+              db.rev += 1;
+              await persist();
+            }
+          } else if (a === "remove") {
+            db.profile.quests = list.filter((x) => x.id !== args.id);
+            db.rev += 1;
+            await persist();
+          }
+          const filter = (x) => !args.group || x.group === args.group;
+          const groups = [];
+          for (const q of db.profile.quests) {
+            if (!filter(q)) continue;
+            let g = groups.find((x) => x.name === q.group);
+            if (!g) groups.push((g = { name: q.group, items: [] }));
+            g.items.push(q);
+          }
+          if (!groups.length) return { text: "支线任务还是空的。" };
+          const lines = groups.map((g) => {
+            const done = g.items.filter((x) => x.done).length;
+            const body = g.items.map((x) => `${x.no ? `#${x.no} ` : ""}${x.text}${x.done ? "（已划掉）" : ""}`).join("；");
+            return `【${g.name} ${done}/${g.items.length}】${body}`;
+          });
+          return { text: lines.join("\n") };
+        },
+      }),
+    "lifegame: tool quest",
+  );
 
   const COLLECT_KINDS = ["book", "movie", "article", "image", "skill"];
   const COLLECT_LABEL = { book: "书", movie: "电影", article: "文章", image: "图片", skill: "技能" };
