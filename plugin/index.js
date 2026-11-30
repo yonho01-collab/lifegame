@@ -2532,11 +2532,11 @@ export function apply(ctx) {
           }
 
           const pending = db.readlater.filter((x) => x.status === "pending");
-          const ready = db.readlater.filter((x) => x.status === "ready");
+          const readyList = db.readlater.filter((x) => x.status === "ready");
           const lines = [
-            `待解析 ${pending.length} 条，待读 ${ready.length} 条，已读完 ${db.readlater.filter((x) => x.status === "done").length} 条。`,
+            `待解析 ${pending.length} 条，待读 ${readyList.length} 条，已读完 ${db.readlater.filter((x) => x.status === "done").length} 条。`,
             ...pending.slice(0, 6).map((x) => `· [待解析] id=${x.id} ${x.url}`),
-            ...ready.slice(0, 6).map((x) => `· [待读] id=${x.id} ${x.title || x.url}（${x.minutes} 分钟）`),
+            ...readyList.slice(0, 6).map((x) => `· [待读] id=${x.id} ${x.title || x.url}（${x.minutes} 分钟）`),
           ];
           return { text: lines.join("\n") };
         },
